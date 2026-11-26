@@ -7,11 +7,9 @@ open System.Threading
 open System.Threading.Tasks
 open System.Threading.Channels
 open FSharp.Control
-open System.Collections.Generic
 
 type ShellSegmentSourceFactory(displayName: string, inputs: RawAudioInput list) =
     let segmentTimeSeconds = 10
-    let hlsBitrate = 320 * 1024
 
     let quietParameters = "-nostats -hide_banner -loglevel warning"
     let formatParameters = "-f s16le -ar 44100 -ac 2"
@@ -229,13 +227,13 @@ type ShellSegmentSourceFactory(displayName: string, inputs: RawAudioInput list) 
     }
 
     interface IProgramInformationSource with
-        member this.GetCurrentProgramInformationAsync(_) = Task.FromResult({
+        member _.GetCurrentProgramInformationAsync(_) = Task.FromResult({
             ChannelName = displayName
             Program = currentProgram
         })
 
     interface ISegmentSourceFactory with
-        member this.ChannelInformation = {
+        member _.ChannelInformation = {
             ChannelName = displayName
             ChannelDescriptions = []
         }
@@ -376,11 +374,20 @@ type ShellSegmentSourceFactory(displayName: string, inputs: RawAudioInput list) 
 
                         cancellationTokenSource.Cancel()
 
-                        do! control
-                        do! pipe
+                        try
+                            do! control
+                        with :? TaskCanceledException -> ()
+
+                        try
+                            do! pipe
+                        with :? TaskCanceledException -> ()
 
                         do! generator.WaitForExitAsync()
                         do! reencoder.WaitForExitAsync()
+
+                        try
+                            do! read
+                        with :? TaskCanceledException -> ()
 
                         let disposables: IDisposable list = [
                             control

@@ -72,6 +72,8 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
         ChannelInformation = rootFactory.ChannelInformation
     }
 
+    member _.RootFactory = rootFactory
+
     member val ClearCacheOnInactive = true with get, set
 
     member _.GetCurrentStreamInformationAsync(cancellationToken) = task {
@@ -84,7 +86,7 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
         return! programInformationSource.GetCurrentProgramInformationAsync(cancellationToken)
     }
 
-    member this.Interrupt(source: ISegmentSource) =
+    member _.Interrupt(source: ISegmentSource) =
         interruptions <- source :: interruptions
         stopWaitingForNextSegment ()
 
@@ -99,10 +101,10 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
         stopWaitingForNextSegment ()
     }
 
-    member this.IsActive() =
+    member _.IsActive() =
         isActive
 
-    member this.MarkActive() =
+    member _.MarkActive() =
         lastActive <- DateTimeOffset.UtcNow
         if not isActive then
             printfn "[Composite] Marking active [%d]" channelNumber
@@ -124,7 +126,7 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
     }
 
     interface IAsyncDisposable with
-        member this.DisposeAsync() = ValueTask (task {
+        member _.DisposeAsync() = ValueTask (task {
             printfn "[Composite] Disposing [%d]" channelNumber
             do! overallCancellationTokenSource.CancelAsync()
             printfn "[Composite] Waiting for task [%d]" channelNumber

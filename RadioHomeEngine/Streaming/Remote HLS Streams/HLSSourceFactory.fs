@@ -1,16 +1,9 @@
 namespace RadioHomeEngine
 
-open System
-open System.Buffers.Binary
-open System.Diagnostics
 open System.IO
 open System.Net
 open System.Net.Http
-open System.Security.Cryptography
-open System.Text
 open System.Threading
-open System.Threading.Channels
-open System.Threading.Tasks
 
 module private HLSSourceFactory =
     let handler = new HttpClientHandler()
@@ -22,16 +15,16 @@ module private HLSSourceFactory =
 type HLSSourceFactory(name: string, url: string, programInformationSource: IProgramInformationSource option) =
     inherit AbstractHLSSourceFactory()
 
-    override this.ChannelInformation = {
+    override _.ChannelInformation = {
         ChannelName = name
         ChannelDescriptions = []
     }
 
-    override this.ProgramInformationSource =
+    override _.ProgramInformationSource =
         programInformationSource
         |> Option.defaultWith (fun () -> {
             new IProgramInformationSource with
-                member _.GetCurrentProgramInformationAsync(cancellationToken) = task {
+                member _.GetCurrentProgramInformationAsync(_) = task {
                     return {
                         ChannelName = name
                         Program = Program name
@@ -39,13 +32,13 @@ type HLSSourceFactory(name: string, url: string, programInformationSource: IProg
                 }
         })
 
-    override this.DecryptSegmentAsync(segment, data) = task {
+    override _.DecryptSegmentAsync(segment, data) = task {
         match segment.encryption with
         | Clear -> return data
         | x -> return failwithf "Unsupported encryption type %A" x
     }
 
-    override this.GetFileAsync(uri, cancellationToken) = task {
+    override _.GetFileAsync(uri, cancellationToken) = task {
         use! finalResponse = HLSSourceFactory.client.GetAsync(
             uri,
             cancellationToken)
@@ -59,7 +52,7 @@ type HLSSourceFactory(name: string, url: string, programInformationSource: IProg
         return data
     }
 
-    override this.GetPlaylistUriAsync() = task {
+    override _.GetPlaylistUriAsync() = task {
         use! finalResponse = HLSSourceFactory.client.SendAsync(
             new HttpRequestMessage(HttpMethod.Head, url),
             CancellationToken.None)
@@ -67,7 +60,7 @@ type HLSSourceFactory(name: string, url: string, programInformationSource: IProg
         return finalResponse.RequestMessage.RequestUri
     }
 
-    override this.GetTextFileAsync(uri, cancellationToken) = task {
+    override _.GetTextFileAsync(uri, cancellationToken) = task {
         use! finalResponse = HLSSourceFactory.client.GetAsync(
             uri,
             cancellationToken)
