@@ -42,6 +42,7 @@
                 section form select {
                     flex: 1 1 auto;
                     margin-right: 0.5em;
+                    min-width: 32px;
                 }
     </style>
 </head>
@@ -53,6 +54,9 @@
                    max="@Model.Channels.Select(c => c.ChannelNumber).DefaultIfEmpty(1).Max()"
                    name="num"
                    value="" />
+
+            <button type="submit" class="pad" asp-action="PlayOnZero">Zero</button>
+            <button type="submit" class="pad" asp-action="PopZero">Pop</button>
 
             <button type="submit" class="pad">View</button>
         </form>
@@ -68,6 +72,9 @@
                     </option>
                 }
             </select>
+
+            <button type="submit" class="pad" asp-action="PlayOnZero">Zero</button>
+            <button type="submit" class="pad" asp-action="PopZero">Pop</button>
 
             <button type="submit" class="pad">View</button>
         </form>

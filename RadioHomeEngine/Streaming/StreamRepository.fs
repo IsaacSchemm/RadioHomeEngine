@@ -150,6 +150,7 @@ module StreamRepository =
         return {|
             channelListing = composite.ChannelListing
             programInformation = programInformation
+            stack = composite.Stack
         |}
     }
 

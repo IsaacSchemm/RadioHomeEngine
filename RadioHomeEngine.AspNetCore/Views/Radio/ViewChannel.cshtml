@@ -126,5 +126,18 @@
             </div>
         }
     }
+
+    @if (!Model.NextUp.IsEmpty)
+    {
+        <hr />
+
+        <div style="font-size: 125%; margin: 0.5em 0">Next Up</div>
+
+        @foreach (var pi in Model.NextUp)
+        {
+            <div>@pi.ChannelName</div>
+            <div style="font-size: 75%">@pi.ProgramName</div>
+        }
+    }
 </body>
 </html>

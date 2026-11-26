@@ -55,7 +55,8 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
                         match List.tryHead interruptions with
                         | Some interruption ->
                             do! readAllFromSourceAsync interruption cts.Token
-                            do! endInterruptionAsync ()
+                            if List.tryHead interruptions = Some interruption then
+                                do! endInterruptionAsync ()
                         | None ->
                             use! rootSource = rootFactory.CreateAsync()
                             do! readAllFromSourceAsync rootSource cts.Token
@@ -73,6 +74,13 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
     }
 
     member _.RootFactory = rootFactory
+
+    member _.Stack = [
+        for i in interruptions do
+            i.ProgramInformationSource
+
+        rootFactory.ProgramInformationSource
+    ]
 
     member val ClearCacheOnInactive = true with get, set
 
@@ -95,7 +103,12 @@ type Composite(channelNumber: int, rootFactory: ISegmentSourceFactory) =
        this.Interrupt(source)
     }
 
-    member this.ClearAllInterruptionsAsync() = task {
+    member _.ClearCurrentInterruptionAsync() = task {
+        do! endInterruptionAsync ()
+        stopWaitingForNextSegment ()
+    }
+
+    member _.ClearAllInterruptionsAsync() = task {
         while interruptions <> [] do
             do! endInterruptionAsync ()
         stopWaitingForNextSegment ()
